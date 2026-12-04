@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: windows-xp-web-edition
+    runtime: static
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist

@@ -1,0 +1,1 @@
+Place the pinned Boxedwine Emscripten web build and its matching root filesystem assets in this directory. Required files and exact filenames depend on the chosen upstream revision. Do not rename generated files arbitrarily; wire the generated shell/module API in the adapter only after inspecting that revision. See docs/BOXEDWINE.md.
