@@ -1,34 +1,56 @@
 # Boxedwine runtime integration
 
-## What is already implemented
-The desktop shell, IndexedDB browser file library, drag/drop upload surface, file listing/download/delete, browser preferences and synthesized UI event sounds are implemented.
+## Runtime asset installer
 
-## What is not yet integrated
-This repository does **not** contain a compiled Boxedwine `.wasm` runtime or a Windows/Wine root filesystem. Therefore this build cannot yet execute EXE files. The EXE action intentionally reports this instead of pretending to launch.
+The repository now includes `scripts/fetch-boxedwine.mjs`. Run:
 
-## Upstream build
-Boxedwine upstream documents Emscripten builds:
-1. Clone `https://github.com/danoon2/Boxedwine`
-2. Install and activate Emscripten SDK (`source ./emsdk_env.sh`)
-3. Run the upstream Emscripten build (`cd project/emscripten && ./buildjs.sh`; check the pinned revision's README/build scripts because current upstream docs may describe `make`).
-4. Obtain/create a compatible Wine root filesystem. Boxedwine docs describe the filesystem layout and web ZIP packaging.
-5. Copy the exact generated web shell, JS, WASM and filesystem assets into `public/runtime/boxedwine/`.
-6. Replace the placeholder launch handler with an adapter using that exact build's exported API.
+```bash
+npm run setup:boxedwine
+```
 
-Official references:
+The normal production build also runs this installer automatically:
+
+```bash
+npm run build
+```
+
+It downloads the published Boxedwine Emscripten runtime and the small Wine overlay into:
+
+- `public/runtime/boxedwine/build/default/`
+- `public/runtime/boxedwine/apps/`
+
+The downloaded files are generated assets and are intentionally excluded from Git. This keeps the repository small while allowing Vercel/Netlify build jobs to fetch them when building the site.
+
+## Important: assets are not the complete EXE runtime
+
+The installer downloads the browser engine files, but it does **not** download the full Wine root filesystem (approximately 50 MB), and it does not by itself connect the current Windows XP desktop's Run/EXE action to Boxedwine.
+
+The full root filesystem must be hosted at a byte-range capable endpoint. A browser build using Boxedwine's on-demand filesystem mode needs HTTP Range support; a plain static file host may not be sufficient. Do not point the launcher at a URL until CORS and Range requests have been verified.
+
+The current desktop shell still needs a launch adapter that:
+1. loads the Boxedwine shell and Emscripten runtime in the correct order;
+2. configures the Wine root and overlay URLs;
+3. stages the selected EXE and any companion DLL/data files into a ZIP in the browser;
+4. passes the program path to Wine;
+5. keeps the guest disk memory-backed and separate from the user's IndexedDB file library.
+
+Until those pieces are connected and tested, the project must not claim that EXE execution is working. The runtime installer is the first dependency-installation step, not a completed emulator integration.
+
+## Architecture and storage
+
+- Boxedwine emulates a 32-bit x86 Linux environment and runs Wine inside it.
+- Wine provides the Windows API compatibility layer.
+- The guest filesystem should use Boxedwine's memory storage mode so it is disposable when the tab closes.
+- IndexedDB remains the persistent browser-side library for user-imported files and preferences.
+
+## Licensing and attribution
+
+- Boxedwine: GPL-2.0, upstream source: https://github.com/danoon2/Boxedwine
+- Wine: LGPL; see the Wine project and the license files distributed with the Wine filesystem.
+- Runtime files are fetched from the official Boxedwine website at build time. Keep upstream license notices with redistributed binaries.
+
+## Official references
+
 - https://www.boxedwine.org/documentation/build/
 - https://www.boxedwine.org/documentation/web-build-configuration/
-- https://www.boxedwine.org/documentation/
 - https://github.com/danoon2/Boxedwine
-
-## Memory-only guest disk
-Configure the upstream web shell to use `STORAGE_MEMORY`. The browser's IndexedDB is deliberately used only for user-owned imported files and UI preferences; it is not the emulated C: drive. This keeps the guest disk disposable while browser data remains available to the user.
-
-## Upload bridge
-On drop, files are stored in IndexedDB and shown under My Files. The future runtime bridge should copy a selected file into the guest filesystem (for example `D:\\Incoming`) using the upstream runtime's supported virtual filesystem API. Avoid base64 in URL query parameters for large files.
-
-## Audio
-The shell currently synthesizes simple original UI cues using Web Audio. It does not bundle Microsoft's original Windows XP sound recordings. When a properly licensed sound pack is supplied, map event names to audio files under `public/sounds/`.
-
-## Performance
-Large Wine root filesystems and `.wasm` assets should be hosted as versioned static assets or object storage with correct MIME types and byte-range support. Lazy-load the runtime only when the user requests an EXE launch. Use a Web Worker if the selected Boxedwine build supports it; ensure browser SharedArrayBuffer requirements (COOP/COEP) are configured only if the build actually needs them.
