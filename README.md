@@ -49,3 +49,17 @@ The UI is an independent XP-inspired implementation. No Windows XP binaries, pro
 
 ## Roadmap
 See `docs/BOXEDWINE.md` for the remaining runtime integration steps.
+
+
+## Boxedwine runtime assets
+
+The production build runs `npm run setup:boxedwine` automatically. To download the
+published Boxedwine WebAssembly runtime manually, run:
+
+```bash
+npm run setup:boxedwine
+```
+
+The large Wine root filesystem and the desktop-to-runtime EXE launch bridge are
+separate integration requirements. See [docs/BOXEDWINE.md](docs/BOXEDWINE.md)
+for the current status and architecture.
